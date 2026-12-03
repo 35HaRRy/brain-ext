@@ -1,4 +1,4 @@
-"""Notion-primary proposals: automatic creates, reviewed edits/trash, no blind replay."""
+"""Notion-primary proposals: reviewed creates, edits and trash; no blind replay."""
 
 from __future__ import annotations
 
@@ -180,6 +180,8 @@ def _content(op):
 
 def _check(config, client, state, op):
     target = op["target"]
+    if op["approved_hash"] != op["request_hash"]:
+        raise ValueError("Onay gerekli")
     if op["action"] == "create":
         type, parent, key = _workspace(replace(config, agent_workspace_id=target), client)
         if op["baseline"] != {"root_type": type, "parent": parent, "title_key": key}:
@@ -189,8 +191,6 @@ def _check(config, client, state, op):
                 state, [target], exclude=op["id"])):
             raise ValueError("Hedef silinmeyi bekliyor")
         return
-    if op["approved_hash"] != op["request_hash"]:
-        raise ValueError("Onay gerekli")
     if op["action"] == "delete":
         _protected(config, op["baseline"]["pages"])
         if store.blockers(state, op["baseline"]["pages"], exclude=op["id"]):
@@ -278,7 +278,7 @@ def apply(config, client, *, ids=None, dry_run=False):
                     report["counts"]["conflicts"] += 1
                     problem(report, "Çakışmalı işlem inceleme bekliyor")
                     continue
-                if op["status"] == "queued" and op["action"] != "create":
+                if op["status"] == "queued":
                     report["counts"]["waiting"] += 1
                     continue
                 try:

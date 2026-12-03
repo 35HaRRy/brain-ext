@@ -3,10 +3,10 @@
 ## Politika
 
 - Me ve Carrier ağaçları yerel hafızaya çekilir; Notion asıl çalışma alanıdır.
-- Yeni sayfa, entegrasyonun erişebildiği herhangi bir hedef altında onaysız
-  oluşturulabilir. Hedef açık bir page/database/data-source kimliği olmalıdır.
-- Mevcut sayfanın metnini değiştirmek veya sayfayı çöp kutusuna taşımak için
-  kullanıcının belirli işlemleri toplu olarak onaylaması gerekir.
+- Yeni sayfa, entegrasyonun erişebildiği bir hedef altında oluşturulabilir.
+  Hedef açık bir page/database/data-source kimliği olmalıdır.
+- Yeni sayfa oluşturmak, mevcut sayfanın metnini değiştirmek veya sayfayı çöp
+  kutusuna taşımak için kullanıcının belirli işlemleri toplu olarak onaylaması gerekir.
 - Notion sürümü, hedef veya gönderilecek içerik değişirse eski onay kullanılamaz.
 - Brain/Agent Workspace görevleri ve eski `agent-out/` → `push` akışı korunur.
   İnsan-okunur not değişikliklerinde aşağıdaki `changes` akışını kullanın.
@@ -72,11 +72,14 @@ symlink/junction ve kapsam dışı dosyalar kaynak olarak kabul edilmez.
 
 ```text
 brainext changes create --target <parent-id> --title "Yeni not" --body-file agent-out/yeni-not.md --reason "Kaynak özeti" --json
+brainext changes list --json
+brainext changes approve --item <id>=<request_hash> --json
 brainext changes apply --dry-run --json
 brainext changes apply --json
 ```
 
-`create` yalnız kuyruğa ekler; `apply` veya `sync` uygun oluşturmayı onaysız uygular.
+`create` yalnız kuyruğa ekler; `apply` veya `sync` oluşturmayı yalnız incelenen
+`request_hash` ile onaylandıktan sonra uygular.
 Oluşturulan sayfanın sonunda kurtarma için görünür `brainext-push-id: <UUID>`
 satırı bulunur. Bu satır silinirse belirsiz gönderimin uzlaştırılması zorlaşabilir.
 Okuma kapsamı dışındaki oluşturma, hafıza kapsamını genişletmez.
@@ -123,8 +126,8 @@ alınan kimlik/özet çiftleri kullanılmalıdır. Kullanıcı onayı olmadan aj
 `approve` çalıştırmaz. Günlüğün elle değiştirilmesi desteklenen bir düzenleme yolu
 değildir. Bir toplu onaydaki tek geçersiz kayıt, tüm onay grubunu durdurur.
 
-`apply` için `--id` verilmezse tüm uygun oluşturma/onaylı işlemler değerlendirilir.
-Onaysız güncelleme/silmeler bekler. `conflict` için öneriyi iptal edip güncel
+`apply` için `--id` verilmezse tüm onaylı işlemler değerlendirilir.
+Onaysız oluşturma/güncelleme/silmeler bekler. `conflict` için öneriyi iptal edip güncel
 sürümden yeniden hazırlayın. `pending`/`uncertain` iptal edilmez veya başka UUID
 altında yeniden gönderilmez; önce gerçek sonuç salt okunur olarak araştırılır.
 Liste/onay/iptal ağ veya token gerektirmez; diğer komutlar normal CLI token

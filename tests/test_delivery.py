@@ -81,5 +81,6 @@ def test_agent_instructions_teach_the_queue_policy():
     assert "changes create" in skill and "changes update" in skill and "changes delete" in skill
     assert "changes approve" in skill and "request_hash" in skill
     assert "Me" in skill and "Carrier" in skill
-    assert "onaysız" in rules and "changes" in rules
+    assert "her Notion yazması onay gerektirir" in rules and "changes" in rules
+    assert "onaysız" not in rules and "onaysız" not in skill
     assert "sync" in rules and "yazma" in rules

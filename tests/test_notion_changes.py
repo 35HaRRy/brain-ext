@@ -107,12 +107,18 @@ def mutations(api):
             if m == "PATCH" or (m == "POST" and p == "/pages")]
 
 
-def test_create_is_automatic_at_any_accessible_parent(queue_setup):
+def test_create_waits_for_hash_bound_approval_at_any_accessible_parent(queue_setup):
     config, api, client = queue_setup
     staged = proposal(config, client, "create", OUTSIDE, title="Yeni not", body="Özet\n")
     assert staged["exit_code"] == 0
     assert rows(config)[0]["status"] == "queued"
     assert not mutations(api)
+    waiting = changes().apply(config, client)
+    assert waiting["counts"]["waiting"] == 1 and waiting["counts"]["applied"] == 0
+    assert not mutations(api)
+    assert rows(config)[0]["status"] == "queued"
+    assert "+Özet" in rows(config)[0]["diff"]
+    approve_all(config)
     assert changes().apply(config, client)["counts"]["applied"] == 1
     assert api.pages[CREATED]["parent"]["page_id"] == OUTSIDE
     assert "brainext-push-id: " + staged["id"] in api.markdown[CREATED]["markdown"]
@@ -392,6 +398,17 @@ def test_remote_parent_trash_conflicts_with_pending_child_proposal(queue_setup):
     assert mirror_path(config, ROOT).exists() and mirror_path(config, CHILD).exists()
 
 
+def test_forged_create_approval_fails_closed(queue_setup):
+    config, api, client = queue_setup
+    staged = proposal(config, client, "create", OUTSIDE, title="Not", body="Gizli\n")
+    path = config.path(JOURNAL)
+    state = read_json(path)
+    state["operations"][staged["id"]]["status"] = "approved"
+    write_json(path, state)
+    assert changes().apply(config, client)["exit_code"] == 1
+    assert not mutations(api)
+
+
 def test_cli_queue_and_sync_end_to_end(queue_setup, monkeypatch, capsys):
     from brainext.cli import config_text, main
 
@@ -560,6 +577,7 @@ def test_create_readback_uses_returned_id_despite_unrelated_partial_sibling(queu
     api.pages[CHILD]["parent"]["page_id"] = OUTSIDE
     api.markdown[CHILD]["truncated"] = True
     proposal(config, client, "create", OUTSIDE, title="New note", body="New body")
+    approve_all(config)
     assert changes().apply(config, client)["counts"]["applied"] == 1
     assert rows(config)[0]["notion_id"] == CREATED
 
@@ -584,5 +602,8 @@ def test_cli_create_body_file_respects_privacy(queue_setup, monkeypatch, capsys,
     if private:
         assert not rows(config)
     else:
+        assert changes().apply(config, client)["counts"]["waiting"] == 1
+        assert not mutations(api)
+        approve_all(config)
         assert changes().apply(config, client)["counts"]["applied"] == 1
         assert api.markdown[CREATED]["markdown"].startswith("Body without frontmatter\n")

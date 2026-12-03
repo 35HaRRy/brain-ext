@@ -144,6 +144,7 @@ Write the body to an eligible Markdown file **inside the vault**:
 ```text
 brainext changes create --target <parent-id> --title "Decision summary" --body-file agent-out/summary.md --reason "Meeting follow-up" --json
 brainext changes list --json
+brainext changes approve --item <operation-id>=<request_hash> --json
 brainext changes apply --id <operation-id> --dry-run --json
 brainext changes apply --id <operation-id> --json
 ```
@@ -153,7 +154,8 @@ Frontmatter is not sent as body content. Private, generated, hidden, unsafe, and
 out-of-vault sources are rejected.
 
 The parent may be an explicitly identified accessible page, database, or data source.
-New pages do not need `changes approve`: `apply` or `sync` can publish them.
+New pages need the same reviewed `changes approve` as updates and trash;
+`apply` and `sync` leave unapproved creates queued.
 Creating outside the reading scope does not expand that scope.
 A visible `brainext-push-id` marker supports recovery; do not remove it casually.
 
